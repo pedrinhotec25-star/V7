@@ -1,5 +1,6 @@
 --========================================================
--- ENTITY TRACKER V8
+-- ENTITY TRACKER V9 FINAL
+-- Infinite Detection | 150 Stud Proximity
 -- Mobile Optimized | Linear Corridor Radar
 -- Update Rate: 20 Hz
 -- LocalScript - StarterPlayer > StarterPlayerScripts
@@ -16,9 +17,10 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- CONFIGURATION
 --========================================================
 
-local UPDATE_RATE = 0.05 -- 20 updates per second
+local UPDATE_RATE = 0.05
 local RADAR_RANGE = 150
-local MAX_DISTANCE = 100000
+local PROXIMITY_DISTANCE = 150
+local MAX_DISTANCE = math.huge
 
 local PURPLE = Color3.fromRGB(12, 0, 65)
 local CYAN = Color3.fromRGB(0, 235, 255)
@@ -229,13 +231,11 @@ local function RegisterObject(object)
 
     local root = GetRoot(object)
 
-    if root then
-        EntityCache[object] = {
-            Object = object,
-            Root = root,
-            Name = object.Name
-        }
-    end
+    EntityCache[object] = {
+        Object = object,
+        Root = root,
+        Name = object.Name
+    }
 end
 
 local function UnregisterObject(object)
@@ -253,14 +253,14 @@ workspace.DescendantRemoving:Connect(UnregisterObject)
 -- GUI SETUP
 --========================================================
 
-local oldGui = PlayerGui:FindFirstChild("EntityTrackerV8")
+local oldGui = PlayerGui:FindFirstChild("EntityTrackerV9")
 
 if oldGui then
     oldGui:Destroy()
 end
 
 local Gui = Instance.new("ScreenGui")
-Gui.Name = "EntityTrackerV8"
+Gui.Name = "EntityTrackerV9"
 Gui.ResetOnSpawn = false
 Gui.IgnoreGuiInset = true
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -369,20 +369,21 @@ local DragButton = Instance.new("TextButton")
 DragButton.Size = UDim2.new(1, -10, 0, 48)
 DragButton.Position = UDim2.fromOffset(5, 5)
 DragButton.BackgroundTransparency = 1
-DragButton.Text = "ENTITY V8"
+DragButton.Text = "ENTITY V9"
 DragButton.TextColor3 = CYAN
 DragButton.TextSize = 18
 DragButton.Font = Enum.Font.GothamBold
 DragButton.Parent = SidePanel
 
 local Status = Instance.new("TextLabel")
-Status.Size = UDim2.new(1, -10, 0, 40)
+Status.Size = UDim2.new(1, -10, 0, 55)
 Status.Position = UDim2.fromOffset(5, 65)
 Status.BackgroundTransparency = 1
 Status.Text = "SYSTEM ONLINE"
 Status.TextColor3 = WHITE
 Status.TextSize = 11
 Status.Font = Enum.Font.GothamBold
+Status.TextWrapped = true
 Status.Parent = SidePanel
 
 local Minimize = Instance.new("TextButton")
@@ -442,15 +443,15 @@ local RadarTitle = Instance.new("TextLabel")
 RadarTitle.Size = UDim2.new(1, -12, 0, 22)
 RadarTitle.Position = UDim2.fromOffset(6, 3)
 RadarTitle.BackgroundTransparency = 1
-RadarTitle.Text = "CORRIDOR RADAR"
+RadarTitle.Text = "CORRIDOR RADAR | INFINITE RANGE"
 RadarTitle.TextColor3 = WHITE
 RadarTitle.TextSize = 12
 RadarTitle.Font = Enum.Font.GothamBold
 RadarTitle.Parent = RadarPanel
 
 local TrackLine = Instance.new("Frame")
-TrackLine.Size = UDim2.new(1, -100, 0, 5)
-TrackLine.Position = UDim2.fromOffset(10, 72)
+TrackLine.Size = UDim2.new(1, -55, 0, 5)
+TrackLine.Position = UDim2.fromOffset(10, 74)
 TrackLine.BackgroundColor3 = WHITE
 TrackLine.BorderSizePixel = 0
 TrackLine.Parent = RadarPanel
@@ -484,6 +485,17 @@ YouText.TextSize = 12
 YouText.Font = Enum.Font.GothamBold
 YouText.Parent = RadarPanel
 
+local ProximityText = Instance.new("TextLabel")
+ProximityText.Size = UDim2.new(1, -12, 0, 16)
+ProximityText.Position = UDim2.fromOffset(6, 112)
+ProximityText.BackgroundTransparency = 1
+ProximityText.Text = "PROXIMIDADE: 150 STUDS"
+ProximityText.TextColor3 = CYAN
+ProximityText.TextSize = 10
+ProximityText.Font = Enum.Font.GothamBold
+ProximityText.TextXAlignment = Enum.TextXAlignment.Left
+ProximityText.Parent = RadarPanel
+
 --========================================================
 -- RADAR MARKERS
 --========================================================
@@ -511,10 +523,13 @@ local function CreateMarker()
 
     local dot = Instance.new("Frame")
     dot.Size = UDim2.fromOffset(24, 24)
-    dot.Position = UDim2.fromOffset(13, 19)
+
+    -- Centraliza o marcador dentro do Frame.
+    dot.Position = UDim2.fromOffset(23, 19)
+
     dot.BackgroundColor3 = CYAN
     dot.BorderSizePixel = 0
-    dot.ZIndex = 5
+    dot.ZIndex = 6
     dot.Parent = marker
 
     local corner = Instance.new("UICorner")
@@ -540,6 +555,7 @@ local function CreateMarker()
         Frame = marker,
         Name = name,
         Dot = dot,
+        Stroke = stroke,
         Speed = speed
     }
 end
@@ -627,7 +643,7 @@ RestoreButton.Name = "RestoreButton"
 RestoreButton.Size = UDim2.fromOffset(115, 42)
 RestoreButton.Position = UDim2.new(0, 12, 0.5, -21)
 RestoreButton.BackgroundColor3 = PURPLE
-RestoreButton.Text = "ENTITY V8  +"
+RestoreButton.Text = "ENTITY V9  +"
 RestoreButton.TextColor3 = CYAN
 RestoreButton.TextSize = 13
 RestoreButton.Font = Enum.Font.GothamBold
@@ -648,7 +664,9 @@ RestoreButton.Activated:Connect(function()
     SetMinimized(false)
 end)
 
--- Restore button can also be dragged.
+--========================================================
+-- RESTORE BUTTON DRAG
+--========================================================
 
 local restoreDragging = false
 local restoreStart
@@ -720,6 +738,7 @@ RunService.Heartbeat:Connect(function()
     local active = {}
     local currentObjects = {}
 
+    -- Detecta entidades sem limite de distância.
     for object, entity in pairs(EntityCache) do
         if not object.Parent then
             EntityCache[object] = nil
@@ -757,21 +776,28 @@ RunService.Heartbeat:Connect(function()
                     Name = entity.Name,
                     Distance = distance,
                     Longitudinal = longitudinal,
-                    Speed = speed
+                    Speed = speed,
+                    IsNear = distance <= PROXIMITY_DISTANCE
                 })
             end
         end
     end
 
+    -- Entidades mais próximas aparecem primeiro.
     table.sort(active, function(a, b)
         return a.Distance < b.Distance
     end)
 
     Count.Text = tostring(#active) .. " entidades"
 
-    local trackWidth = TrackLine.AbsoluteSize.X
-    local youX = trackWidth - 45
-    local availableDistance = math.max(1, trackWidth - 70)
+    -- Coordenadas relativas ao RadarPanel.
+    local panelWidth = RadarPanel.AbsoluteSize.X
+    local youX = panelWidth - 45
+
+    -- Espaço disponível para os marcadores.
+    local minX = 35
+    local maxX = panelWidth - 35
+    local availableDistance = math.max(1, youX - minX)
 
     for index, entity in ipairs(active) do
         local object = entity.Object
@@ -789,54 +815,75 @@ RunService.Heartbeat:Connect(function()
         local row = ListRows[object]
         local color = GetColor(entity.Name)
 
+        -- Radar linear:
+        -- Frente = esquerda.
+        -- Você = direita.
+        -- Atrás = lado direito, depois de você.
+        --
+        -- 150 studs definem a escala de proximidade.
+        -- Entidades mais distantes continuam visíveis,
+        -- mas ficam nas extremidades do radar.
+
         local normalized = math.clamp(
             entity.Longitudinal / RADAR_RANGE,
             -1,
             1
         )
 
-        local markerX
-
-        if normalized >= 0 then
-            markerX = youX - normalized * availableDistance
-        else
-            markerX = youX + math.abs(normalized) * 25
-        end
+        local markerX = youX - normalized * availableDistance
 
         markerX = math.clamp(
             markerX,
-            5,
-            RadarPanel.AbsoluteSize.X - 70
+            minX,
+            maxX
         )
 
+        -- Mantém o marcador centralizado verticalmente
+        -- com a bolinha VOCÊ.
         local lane = ((index - 1) % 2) * 18
 
         marker.Frame.Position = UDim2.fromOffset(
             markerX - 35,
-            25 + lane
+            43 + lane
         )
 
         marker.Name.Text = entity.Name
         marker.Dot.BackgroundColor3 = color
+
+        -- Destaque para entidades dentro de 150 studs.
+        if entity.IsNear then
+            marker.Stroke.Color = CYAN
+            marker.Stroke.Thickness = 2
+        else
+            marker.Stroke.Color = WHITE
+            marker.Stroke.Thickness = 1
+        end
 
         marker.Speed.Text = string.format(
             "%.1f studs/s",
             entity.Speed
         )
 
+        local proximityLabel = entity.IsNear
+            and "[PERTO]"
+            or ""
+
         row.Label.Text = string.format(
-            "%s  |  %.1f studs/s  |  %.1f studs",
+            "%s  |  %.1f studs/s  |  %.1f studs  %s",
             entity.Name,
             entity.Speed,
-            entity.Distance
+            entity.Distance,
+            proximityLabel
         )
 
-        row.Label.TextColor3 = color
+        row.Label.TextColor3 = entity.IsNear
+            and CYAN
+            or color
+
         row.Frame.LayoutOrder = index
     end
 
-    -- Remove entities that disappeared.
-
+    -- Remove entidades que desapareceram.
     for object, marker in pairs(RadarMarkers) do
         if not currentObjects[object] then
             marker.Frame:Destroy()
@@ -858,4 +905,4 @@ RunService.Heartbeat:Connect(function()
     )
 end)
 
-print("ENTITY TRACKER V8 LOADED | 20 HZ")
+print("ENTITY TRACKER V9 FINAL LOADED | INFINITE RANGE | 150 STUD PROXIMITY | 20 HZ")
