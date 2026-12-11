@@ -1,6 +1,7 @@
 --========================================================
 -- ENTITY TRACKER V8
 -- Mobile Optimized | Linear Corridor Radar
+-- Update Rate: 20 Hz
 -- LocalScript - StarterPlayer > StarterPlayerScripts
 --========================================================
 
@@ -15,13 +16,14 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- CONFIGURATION
 --========================================================
 
-local UPDATE_RATE = 0.15
+local UPDATE_RATE = 0.05 -- 20 updates per second
 local RADAR_RANGE = 150
 local MAX_DISTANCE = 100000
 
 local PURPLE = Color3.fromRGB(12, 0, 65)
 local CYAN = Color3.fromRGB(0, 235, 255)
 local WHITE = Color3.fromRGB(255, 255, 255)
+local ORANGE = Color3.fromRGB(255, 130, 0)
 
 --========================================================
 -- ENTITY COLORS
@@ -36,12 +38,12 @@ local COLORS = {
     a100 = Color3.fromRGB(150, 0, 255),
     a120 = Color3.fromRGB(255, 255, 0),
     a150 = CYAN,
-    a173 = Color3.fromRGB(255, 130, 0),
-    a183 = Color3.fromRGB(255, 130, 0),
+    a173 = ORANGE,
+    a183 = ORANGE,
     a200 = WHITE,
     a221 = "RAINBOW",
     a245 = "GREEN_CYAN",
-    a258 = Color3.fromRGB(255, 130, 0),
+    a258 = ORANGE,
     a278 = Color3.fromRGB(150, 0, 255),
     a300 = "RAINBOW",
     a332 = CYAN,
@@ -56,7 +58,7 @@ local COLORS = {
     x120 = Color3.fromRGB(255, 0, 0),
     x150 = Color3.fromRGB(255, 0, 0),
     x173 = "RAINBOW",
-    x245 = Color3.fromRGB(255, 130, 0),
+    x245 = ORANGE,
 
     -- SPECIAL X ENTITIES
     xx15 = Color3.fromRGB(255, 0, 0),
@@ -70,7 +72,7 @@ local COLORS = {
 
     -- E ENTITIES
     e1 = Color3.fromRGB(255, 230, 0),
-    e22 = Color3.fromRGB(255, 130, 0),
+    e22 = ORANGE,
     e35 = Color3.fromRGB(255, 0, 0),
     e42 = WHITE,
     e50 = Color3.fromRGB(255, 70, 200),
@@ -87,13 +89,15 @@ local COLORS = {
     xe1 = CYAN,
     dg1 = Color3.fromRGB(255, 80, 220),
     ha1 = Color3.fromRGB(0, 255, 0),
+    cha1 = Color3.fromRGB(0, 255, 0),
     bm1 = Color3.fromRGB(255, 0, 0),
 
     -- V ENTITIES
+    v5 = "RAINBOW",
     v27 = Color3.fromRGB(0, 0, 0),
     v35 = Color3.fromRGB(150, 0, 255),
     v50 = "RAINBOW",
-    v75 = Color3.fromRGB(255, 130, 0),
+    v75 = ORANGE,
     v95 = Color3.fromRGB(0, 80, 255),
     v115 = Color3.fromRGB(255, 0, 0),
     v130 = CYAN,
@@ -105,8 +109,15 @@ local COLORS = {
     v245 = CYAN,
     v333 = CYAN,
     v377 = Color3.fromRGB(150, 0, 255),
-    v400 = Color3.fromRGB(255, 130, 0),
-    v300 = WHITE
+    v400 = ORANGE,
+    v300 = WHITE,
+
+    -- VX ENTITIES
+    vx5 = "RAINBOW",
+    vx130 = ORANGE,
+
+    -- VXX ENTITIES
+    vxx5 = "RAINBOW"
 }
 
 --========================================================
@@ -183,10 +194,13 @@ local function IsEntityName(name)
         or n:match("^xe%d+$")
         or n:match("^dg%d+$")
         or n:match("^ha%d+$")
+        or n:match("^cha%d+$")
         or n:match("^bm%d+$")
         or n:match("^v%d+$")
         or n:match("^xv%d+$")
         or n:match("^xxv%d+$")
+        or n:match("^vx%d+$")
+        or n:match("^vxx%d+$")
 end
 
 local function GetRoot(object)
@@ -274,6 +288,7 @@ SizeConstraint.Parent = Main
 
 local function UpdateScale()
     local camera = workspace.CurrentCamera
+
     if not camera then
         return
     end
@@ -300,6 +315,7 @@ local function ConnectCamera()
     end
 
     local camera = workspace.CurrentCamera
+
     if camera then
         cameraConnection =
             camera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale)
@@ -699,7 +715,7 @@ RunService.Heartbeat:Connect(function()
         return
     end
 
-    Status.Text = "SYSTEM ONLINE"
+    Status.Text = "SYSTEM ONLINE | 20 HZ"
 
     local active = {}
     local currentObjects = {}
@@ -773,9 +789,6 @@ RunService.Heartbeat:Connect(function()
         local row = ListRows[object]
         local color = GetColor(entity.Name)
 
-        -- Entities ahead appear left of YOU.
-        -- Entities behind appear right of YOU.
-
         local normalized = math.clamp(
             entity.Longitudinal / RADAR_RANGE,
             -1,
@@ -845,4 +858,4 @@ RunService.Heartbeat:Connect(function()
     )
 end)
 
-print("ENTITY TRACKER V8 LOADED")
+print("ENTITY TRACKER V8 LOADED | 20 HZ")
